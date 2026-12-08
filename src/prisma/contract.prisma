@@ -1,0 +1,43 @@
+// use prisma-8
+
+// Fixed list of allowed stages for a job application
+enum ApplicationStatus {
+  SAVED
+  APPLIED
+  INTERVIEWING
+  OFFERED
+  REJECTED
+  WITHDRAWN
+}
+
+// Each person using the app
+model User {
+  id           Int                @id @default(autoincrement())
+  name         String
+  email        String             @unique
+  passwordHash String
+  applications JobApplication[]   // One user -> many job applications
+  createdAt    DateTime           @default(now()) @onCreate(now())
+  updatedAt    temporal.UpdatedAt
+}
+
+// Each job a user tracks
+model JobApplication {
+  id             Int               @id @default(autoincrement())
+  companyName    String
+  jobTitle       String
+  jobUrl         String?           // ? means optional
+  location       String?
+  status         ApplicationStatus @default(SAVED)
+  salaryMin      Int?
+  salaryMax      Int?
+  currency       String?
+  dateApplied    DateTime?
+  nextFollowUpAt DateTime?
+  notes          String?
+
+  user           User              @relation(fields: [userId], references: [id])
+  userId         Int               // Links back to User.id
+  createdAt      DateTime          @default(now()) @onCreate(now())
+  updatedAt      temporal.UpdatedAt
+}
