@@ -1,3 +1,4 @@
+import { cookies } from "next/headers"
 import bcrypt from "bcryptjs";
 import { SignJWT, jwtVerify } from "jose";
 
@@ -29,4 +30,11 @@ export async function verifySessionToken(token: string) {
   } catch {
     return null;
   }
+}
+
+export async function getCurrentUser() {
+  const cookieStore = await cookies();
+  const token = cookieStore.get("session")?.value;
+  if (!token) return null;
+  return verifySessionToken(token);
 }
