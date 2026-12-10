@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 
 type Status = "SAVED" | "APPLIED" | "INTERVIEWING" | "OFFERED" | "REJECTED" | "WITHDRAWN";
 
@@ -16,6 +17,7 @@ type JobApplication = {
 const STATUSES: Status[] = ["SAVED", "APPLIED", "INTERVIEWING", "OFFERED", "REJECTED", "WITHDRAWN"];
 
 export default function Dashboard({ userEmail }: { userEmail: string }) {
+  const router = useRouter();
   const [apps, setApps] = useState<JobApplication[]>([]);
   const [loading, setLoading] = useState(true);
   const [companyName, setCompanyName] = useState("");
@@ -74,6 +76,12 @@ export default function Dashboard({ userEmail }: { userEmail: string }) {
     }
   }
 
+  async function handleLogout() {
+    await fetch("/api/auth/logout", { method: "POST" });
+    router.push("/login");
+    router.refresh();
+  }
+
   return (
     <main className="min-h-screen bg-zinc-50 text-zinc-900 py-10 px-4">
       <div className="mx-auto max-w-4xl space-y-8">
@@ -82,9 +90,18 @@ export default function Dashboard({ userEmail }: { userEmail: string }) {
             <h1 className="text-2xl font-bold">2027 Job Tracker</h1>
             <p className="text-sm text-zinc-500">Signed in as {userEmail}</p>
           </div>
-          <span className="rounded-full bg-zinc-200 px-3 py-1 text-xs font-medium">
-            {apps.length} {apps.length === 1 ? "application" : "applications"}
-          </span>
+          
+          <div className="flex items-center gap-3">
+            <span className="rounded-full bg-zinc-200 px-3 py-1 text-xs font-medium">
+                {apps.length} {apps.length === 1 ? "application" : "applications"}
+            </span>
+            <button
+              onClick={handleLogout}
+              className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-100"
+              >
+                Sign Out
+              </button>
+          </div>
         </header>
 
         {/* Add New Job Form */}
