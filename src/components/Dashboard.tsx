@@ -9,6 +9,7 @@ type JobApplication = {
   id: number;
   companyName: string;
   jobTitle: string;
+  jobUrl: string | null;
   location: string | null;
   status: Status;
   notes: string | null;
@@ -25,6 +26,9 @@ export default function Dashboard({ userEmail }: { userEmail: string }) {
   const [location, setLocation] = useState("");
   const [status, setStatus] = useState<Status>("APPLIED");
   const [error, setError] = useState("");
+  const [jobUrl, setJobUrl] = useState("");
+  const [notes, setNotes] = useState("");
+  const [filter, setFilter] = useState<"ALL" | Status>("ALL");
 
   async function loadApps() {
     setLoading(true);
@@ -44,7 +48,7 @@ export default function Dashboard({ userEmail }: { userEmail: string }) {
     const res = await fetch("/api/applications", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ companyName, jobTitle, location, status }),
+      body: JSON.stringify({ companyName, jobTitle, jobUrl, location, status, notes }),
     });
     const data = await res.json();
     if (!res.ok) {
@@ -54,6 +58,8 @@ export default function Dashboard({ userEmail }: { userEmail: string }) {
     setCompanyName("");
     setJobTitle("");
     setLocation("");
+    setJobUrl("");
+    setNotes("");
     setApps((prev) => [data.application, ...prev]);
   }
 
@@ -81,8 +87,11 @@ export default function Dashboard({ userEmail }: { userEmail: string }) {
     router.push("/login");
     router.refresh();
   }
-
+  
+  const visibleApps =
+  filter === "ALL" ? apps : apps.filter((a) => a.status === filter);
   return (
+    
     <main className="min-h-screen bg-zinc-50 text-zinc-900 py-10 px-4">
       <div className="mx-auto max-w-4xl space-y-8">
         <header className="flex items-center justify-between">
@@ -137,6 +146,19 @@ export default function Dashboard({ userEmail }: { userEmail: string }) {
                 <option key={s} value={s}>{s}</option>
               ))}
             </select>
+            <input
+               type="url"
+               value={jobUrl}
+               onChange={(e) => setJobUrl(e.target.value)}
+               placeholder="Job URL (https://...)"
+               className="rounded-lg border border-zinc-300 px-3 py-2 text-sm"
+            />
+            <input
+               value={notes}
+               onChange={(e) => setNotes(e.target.value)}
+               placeholder="Notes (e.g. Referral from..."
+               className="rounded-lg border border-zinc-300 px-3 py-2 text-sm"
+            />
           </div>
           {error && <p className="text-sm text-red-600">{error}</p>}
           <button
@@ -147,14 +169,46 @@ export default function Dashboard({ userEmail }: { userEmail: string }) {
           </button>
         </form>
 
+      {/* Summary Stats */}
+      <section className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {[
+          { label: "Total", value: apps.length },
+          { label: "Applied", value: apps.filter((a) => a.status ==="APPLIED").length },
+          { label: "Interviewing", value: apps.filter((a) => a.status === "INTERVIEWING").length },
+          { label: "Offered", value: apps.filter((a) => a.status === "OFFERED").length },
+        ].map((stat) => (
+          <div key={stat.label} className="rounded-xl bg-white p-4 border border-zinc-200 shadow-sm">
+            <p className="text-xs text-zinc-500">{stat.label}</p>
+            <p className="mt-1 text-2xl font-bold text-zinc-900">{stat.value}</p>
+          </div>
+        ))}
+      </section>  
+
+      {/* Filter Tabs */}
+      <div className="flex flex-wrap gap-2">
+        {(["ALL", ...STATUSES] as const).map((tab) => (
+          <button
+           key={tab}
+           onClick={() => setFilter(tab)}
+           className={`rounded-full px-3 py-1 text-xs font-medium border ${
+            filter === tab
+              ? "bg-zinc-900 text-white border-zinc-900"
+              : "bg-white text-zinc-700 border-zinc-300 hover:bg-zinc-100"
+           }`}
+          >
+            {tab}
+          </button>
+        ))}
+      </div>
+
         {/* Applications List */}
         <section className="space-y-3">
           {loading ? (
             <p className="text-sm text-zinc-500">Loading applications...</p>
-          ) : apps.length === 0 ? (
+          ) : visibleApps.length === 0 ? (
             <p className="text-sm text-zinc-500">No applications yet. Add your first one above!</p>
           ) : (
-            apps.map((app) => (
+            visibleApps.map((app) => (
               <div
                 key={app.id}
                 className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-xl bg-white p-5 shadow-sm border border-zinc-200"
@@ -165,6 +219,16 @@ export default function Dashboard({ userEmail }: { userEmail: string }) {
                     {app.companyName} {app.location ? `• ${app.location}` : ""}
                   </p>
                   {app.notes && <p className="mt-1 text-xs text-zinc-500">{app.notes}</p>}
+                  {app.jobUrl && (
+                    <a
+                      href={app.jobUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="mt-1 inline-block text-xs font-medium text-blue-600 hover:underline"
+                    >
+                      View Posting ↗
+                    </a>
+                  )}
                 </div>
                 <div className="flex items-center gap-2">
                   <select
