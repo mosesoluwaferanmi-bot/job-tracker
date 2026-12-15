@@ -41,3 +41,13 @@ model JobApplication {
   createdAt      DateTime          @default(now()) @onCreate(now())
   updatedAt      temporal.UpdatedAt
 }
+
+// One-time tokens for Forgot Password (stored as SHA-256 hash, expires in 15 min)
+model PasswordResetToken {
+  id        Int      @id @default(autoincrement())
+  tokenHash String   @unique
+  expiresAt DateTime
+  user      User     @relation(fields: [userId], references: [id])
+  userId    Int
+  createdAt DateTime @default(now()) @onCreate(now())
+}

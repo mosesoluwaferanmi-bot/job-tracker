@@ -1,6 +1,7 @@
 import { cookies } from "next/headers"
 import bcrypt from "bcryptjs";
 import { SignJWT, jwtVerify } from "jose";
+import crypto from "crypto";
 
 function getSecret() {
   const secret = process.env.JWT_SECRET;
@@ -37,4 +38,12 @@ export async function getCurrentUser() {
   const token = cookieStore.get("session")?.value;
   if (!token) return null;
   return verifySessionToken(token);
+}
+
+export function generateResetToken() {
+  return crypto.randomBytes(32).toString("hex");
+}
+
+export function hashResetToken(token: string) {
+  return crypto.createHash("sha256").update(token).digest("hex");
 }

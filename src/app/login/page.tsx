@@ -83,6 +83,11 @@ export default function LoginPage() {
             {loading ? "Signing in..." : "Sign In"}
           </button>
         </form>
+        <p className="mt-3 text-center text-sm">
+          <Link href="/forgot-password" className="text-zinc-500 hover:text-zinc-900 underline">
+            Forgot your password?
+          </Link>
+        </p>
         <p className="mt-4 text-center text-sm text-zinc-600">
             Don&apos;t have an account?{" "}
             <Link href="/signup" className="font-medium text-zinc-900 underline">

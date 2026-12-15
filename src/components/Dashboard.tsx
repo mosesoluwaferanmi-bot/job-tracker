@@ -29,6 +29,9 @@ export default function Dashboard({ userEmail }: { userEmail: string }) {
   const [jobUrl, setJobUrl] = useState("");
   const [notes, setNotes] = useState("");
   const [filter, setFilter] = useState<"ALL" | Status>("ALL");
+  const [search, setSearch] = useState("");
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editNotes, setEditNotes] = useState("");
 
   async function loadApps() {
     setLoading(true);
@@ -87,11 +90,49 @@ export default function Dashboard({ userEmail }: { userEmail: string }) {
     router.push("/login");
     router.refresh();
   }
+
+  async function handleSaveNotes(id: number) {
+    // TODO: Send { notes: editNotes } in the body
+    const res = await fetch(`/api/applications/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ notes: editNotes }), // <-- replace "" with editNotes
+    });
+    if (res.ok) {
+      setApps((prev) => prev.map((a) => (a.id === id ? { ...a, notes: editNotes } : a)));
+      setEditingId(null);
+    }
+  }
+
+  function handleExportCsv() {
+    const header = ["Company", "Role", "Location", "Status", "URL", "Notes"];
+    const rows = visibleApps.map((a) =>
+      [a.companyName, a.jobTitle, a.location ?? "", a.status, a.jobUrl ?? "", a.notes ?? ""]
+        .map((v) => `"${String(v).replace(/"/g, '""')}"`)
+        .join(",")
+    );
+    const csv = [header.join(","), ...rows].join("\n");
+    const blob = new Blob([csv], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "job-applications.csv";
+    link.click();
+    URL.revokeObjectURL(url);
+  }
   
-  const visibleApps =
-  filter === "ALL" ? apps : apps.filter((a) => a.status === filter);
-  return (
-    
+  const q = search.trim().toLowerCase();
+  const visibleApps = apps.filter((a) => {
+    const matchesStatus = filter === "ALL" || a.status === filter;
+    const matchesQuery =
+      !q ||
+      a.companyName.toLowerCase().includes(q) ||
+      a.jobTitle.toLowerCase().includes(q) ||
+      (a.location ?? "").toLowerCase().includes(q);
+    return matchesStatus && matchesQuery;
+  });
+
+  return (  
     <main className="min-h-screen bg-zinc-50 text-zinc-900 py-10 px-4">
       <div className="mx-auto max-w-4xl space-y-8">
         <header className="flex items-center justify-between">
@@ -183,7 +224,21 @@ export default function Dashboard({ userEmail }: { userEmail: string }) {
           </div>
         ))}
       </section>  
-
+      <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+        <input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search by company, role, or location..."
+          className="flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm"  
+        />
+        <button
+          onClick={handleExportCsv}
+          disabled={visibleApps.length === 0}
+          className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-100"
+          >
+            Export CSV
+        </button>
+      </div>
       {/* Filter Tabs */}
       <div className="flex flex-wrap gap-2">
         {(["ALL", ...STATUSES] as const).map((tab) => (
@@ -219,6 +274,38 @@ export default function Dashboard({ userEmail }: { userEmail: string }) {
                     {app.companyName} {app.location ? `• ${app.location}` : ""}
                   </p>
                   {app.notes && <p className="mt-1 text-xs text-zinc-500">{app.notes}</p>}
+                  {editingId === app.id ? (
+                    <div className="mt-2 flex gap-2">
+                      <input
+                        value={editNotes}
+                        onChange={(e) => setEditNotes(e.target.value)}
+                        placeholder="Update notes..."
+                        className="rounded border border-zinc-300 px-2 py-1 text-xs flex-1 text-zinc-900"
+                      />
+                      <button
+                        onClick={() => handleSaveNotes(app.id)}
+                        className="rounded bg-zinc-900 px-2.5 py-1 text-xs text-white"
+                      >
+                        Save
+                      </button>
+                      <button
+                        onClick={() => setEditingId(null)}
+                        className="rounded border border-zinc-300 px-2 py-1 text-xs"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      onClick={() => {
+                        setEditingId(app.id);
+                        setEditNotes(app.notes ?? "");
+                      }}
+                      className="mt-1 mr-3 inline-block text-xs text-zinc-500 hover:text-zinc-900 underline"
+                    >
+                      {app.notes ? "Edit notes" : "+ Add notes"}
+                    </button>
+                  )}
                   {app.jobUrl && (
                     <a
                       href={app.jobUrl}
